@@ -533,8 +533,8 @@
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label for="task-subject" class="block text-xs font-medium text-stone-600 dark:text-stone-400 mb-1">Materia *</label>
-            <select id="task-subject" required class="w-full px-3 py-2 rounded-lg border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/40"></select>
+            <label for="task-subject" class="block text-xs font-medium text-stone-600 dark:text-stone-400 mb-1">Materia (opcional)</label>
+            <select id="task-subject" class="w-full px-3 py-2 rounded-lg border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/40"></select>
           </div>
           <div>
             <label for="task-due" class="block text-xs font-medium text-stone-600 dark:text-stone-400 mb-1">Fecha de entrega *</label>
@@ -1487,13 +1487,34 @@ create policy "Public access" on workspace_state for all using (true) with check
       container.innerHTML = `
         <div class="overflow-x-auto">
           <div class="min-w-[640px]">
-            <!-- Day headers -->
+            <!-- Day headers + Tasks due on each day -->
             <div class="flex border-b border-stone-200 dark:border-stone-800 pb-2 mb-1">
               <div class="w-12 shrink-0 text-[10px] text-stone-400 text-right pr-2">Hora</div>
               <div class="flex-1 grid ${daysToShow.length === 1 ? 'grid-cols-1' : daysToShow.length === 6 ? 'grid-cols-6' : 'grid-cols-5'} gap-1.5">
                 ${daysToShow.map(d => {
                   const isTodayCol = d === todayDay;
-                  return `<div class="text-center text-xs font-semibold ${isTodayCol ? 'text-indigo-600 dark:text-indigo-400' : 'text-stone-700 dark:text-stone-300'}">${DAYS_FULL[d]}</div>`;
+                  const diffFromToday = d - todayDay;
+                  const dtForCol = new Date(now);
+                  dtForCol.setDate(now.getDate() + diffFromToday);
+                  const colIso = toLocalIso(dtForCol);
+                  const colTasks = activeTasks.filter(t => t.dueDate === colIso);
+                  return `
+                    <div class="space-y-1">
+                      <div class="text-center text-xs font-semibold ${isTodayCol ? 'text-indigo-600 dark:text-indigo-400' : 'text-stone-700 dark:text-stone-300'}">
+                        ${DAYS_FULL[d]} <span class="text-[10px] font-normal opacity-70">${dtForCol.getDate()}</span>
+                      </div>
+                      ${colTasks.length > 0 ? `
+                        <div class="flex flex-col gap-1 px-0.5">
+                          ${colTasks.slice(0, 3).map(t => {
+                            const sub = getSubject(t.subjectId);
+                            const pal = COLOR_PALETTE[sub.color] || COLOR_PALETTE.indigo;
+                            return `<button type="button" onclick="openTaskModal('${t.id}')" class="w-full text-left px-1.5 py-0.5 rounded border ${pal.card} text-[10px] font-medium truncate hover:brightness-95 dark:hover:brightness-110 transition" title="${escapeHtml(t.title)} (${escapeHtml(sub.name)})">📝 ${escapeHtml(t.title)}</button>`;
+                          }).join('')}
+                          ${colTasks.length > 3 ? `<span class="text-[9px] text-center text-stone-400">+${colTasks.length - 3} más</span>` : ''}
+                        </div>
+                      ` : ''}
+                    </div>
+                  `;
                 }).join('')}
               </div>
             </div>
@@ -1642,7 +1663,7 @@ create policy "Public access" on workspace_state for all using (true) with check
     function updateNotifIndicator() {
       const dot = document.getElementById('notif-status-dot');
       if (!dot) return;
-      const urgentCount = (state.tasks || []).filter(t => !t.delivered && t.eisenhower === 'hacer').length;
+      const urgentCount = (state.tasks || []).filter(t => !t.delivered && t.eisenhower === 'urgente').length;
       const granted = typeof Notification !== 'undefined' && Notification.permission === 'granted';
       if (urgentCount > 0) dot.className = 'w-2 h-2 rounded-full bg-rose-500 animate-pulse';
       else if (granted) dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
@@ -1655,7 +1676,7 @@ create policy "Public access" on workspace_state for all using (true) with check
       const todayIso = toLocalIso(now);
 
       // 1. Eisenhower Urgent (Q1: 'hacer') notification
-      const urgentTasks = (state.tasks || []).filter(t => !t.delivered && t.eisenhower === 'hacer');
+      const urgentTasks = (state.tasks || []).filter(t => !t.delivered && t.eisenhower === 'urgente');
       let lastUrgentDay = '';
       try { lastUrgentDay = localStorage.getItem('unispace_notified_urgent_day') || ''; } catch (_) {}
       if (urgentTasks.length > 0 && (isManual || lastUrgentDay !== todayIso)) {
@@ -2004,25 +2025,46 @@ create policy "Public access" on workspace_state for all using (true) with check
       });
     }
 
+    window.togglePendingRange = function() {
+      state.pendingTwoWeeksOnly = (state.pendingTwoWeeksOnly === false);
+      saveState();
+      renderMainView();
+      if (window.lucide) lucide.createIcons();
+    };
+
     function renderTableroView(tasks) {
       const columns = [
         { key: 'pendiente', title: 'Pendiente', dot: 'bg-stone-400' },
         { key: 'en_proceso', title: 'En proceso', dot: 'bg-sky-500' },
         { key: 'terminada', title: 'Terminada', dot: 'bg-emerald-500' },
       ];
+      const twoWeeksOn = state.pendingTwoWeeksOnly !== false;
 
       return `
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
           ${columns.map(col => {
-            const colTasks = tasks.filter(t => t.status === col.key).sort((a, b) => (a.dueDate || '').localeCompare(b.dueDate || ''));
+            const allColTasks = tasks.filter(t => t.status === col.key).sort((a, b) => (a.dueDate || '').localeCompare(b.dueDate || ''));
+            let colTasks = allColTasks;
+            let hiddenFarCount = 0;
+            if (col.key === 'pendiente' && twoWeeksOn) {
+              colTasks = allColTasks.filter(t => !t.dueDate || daysUntil(t.dueDate) <= 14);
+              hiddenFarCount = allColTasks.length - colTasks.length;
+            }
             return `
               <div oncontextmenu="onContextBoardCol(event, 'status', '${col.key}')" class="rounded-xl border border-stone-200/90 dark:border-stone-800 bg-stone-50/70 dark:bg-[#202020] p-3.5 flex flex-col gap-3">
-                <div class="flex items-center justify-between">
+                <div class="flex items-center justify-between gap-2">
                   <div class="flex items-center gap-2">
                     <span class="w-2.5 h-2.5 rounded-full ${col.dot}"></span>
                     <h4 class="font-semibold text-sm">${col.title}</h4>
                   </div>
-                  <span class="text-xs font-medium px-2 py-0.5 rounded-full bg-stone-200/70 dark:bg-stone-800 text-stone-600 dark:text-stone-300">${colTasks.length}</span>
+                  <div class="flex items-center gap-1.5">
+                    ${col.key === 'pendiente' ? `
+                      <button type="button" onclick="togglePendingRange()" class="text-[10px] font-medium px-2 py-0.5 rounded-full border ${twoWeeksOn ? 'border-indigo-500/40 bg-indigo-500/10 text-indigo-600 dark:text-indigo-300' : 'border-stone-300 dark:border-stone-700 text-stone-500 dark:text-stone-400'} transition" title="Filtrar tareas pendientes de las próximas 2 semanas o ver todas">
+                        ${twoWeeksOn ? 'Próx. 2 sem.' : 'Todas'}
+                      </button>
+                    ` : ''}
+                    <span class="text-xs font-medium px-2 py-0.5 rounded-full bg-stone-200/70 dark:bg-stone-800 text-stone-600 dark:text-stone-300">${colTasks.length}${hiddenFarCount > 0 ? '/' + allColTasks.length : ''}</span>
+                  </div>
                 </div>
                 <div class="space-y-2.5">
                   ${colTasks.length === 0
@@ -3064,12 +3106,16 @@ create policy "Public access" on workspace_state for all using (true) with check
     };
 
     function populateSubjectSelect(selectEl, selectedId) {
-      selectEl.innerHTML = state.subjects.map(s =>
+      const opts = state.subjects.map(s =>
         `<option value="${s.id}" ${s.id === selectedId ? 'selected' : ''}>${escapeHtml(subjectLabel(s))}</option>`
-      ).join('');
+      );
+      if (selectEl && selectEl.id === 'task-subject') {
+        opts.unshift(`<option value="none" ${selectedId === 'none' ? 'selected' : ''}>📘 Sin materia (general)</option>`);
+      }
+      selectEl.innerHTML = opts.join('');
     }
 
-    window.openTaskModal = function(taskId = null, defaultSubjectId = null) {
+    window.openTaskModal = function(taskId = null, defaultSubjectId = null, defaultDueDate = null) {
       const modal = document.getElementById('modal-task');
       const form = document.getElementById('form-task');
       form.reset();
@@ -3095,7 +3141,7 @@ create policy "Public access" on workspace_state for all using (true) with check
         document.getElementById('modal-task-title').textContent = 'Nueva tarea universitaria';
         document.getElementById('task-id').value = '';
         populateSubjectSelect(subSelect, defaultSubjectId || (state.subjects[0] && state.subjects[0].id));
-        document.getElementById('task-due').value = isoOffset(3);
+        document.getElementById('task-due').value = defaultDueDate || isoOffset(3);
         document.getElementById('task-status').value = 'pendiente';
         document.getElementById('task-importance').value = 'media';
         document.getElementById('task-reminder').value = 'none';
