@@ -1212,6 +1212,7 @@ create policy "Public access" on workspace_state for all using (true) with check
       try {
         const spaceId = encodeURIComponent(cfg.spaceId || 'mi-entorno');
         const res = await fetch(`${baseUrl}/rest/v1/workspace_state?id=eq.${spaceId}&select=data`, {
+          cache: 'no-store',
           headers: getSupabaseHeaders(cfg.key),
         });
         if (!res.ok) {
@@ -3476,6 +3477,12 @@ create policy "Public access" on workspace_state for all using (true) with check
 
       renderAll();
       syncFromCloud(false);
+
+      // Auto-sync when returning to the tab or reopening the app from background on mobile
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') syncFromCloud(false);
+      });
+      window.addEventListener('pageshow', () => syncFromCloud(false));
     });
   </script>
 </body>
