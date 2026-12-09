@@ -1508,7 +1508,11 @@ create policy "Public access" on workspace_state for all using (true) with check
                           ${colTasks.slice(0, 3).map(t => {
                             const sub = getSubject(t.subjectId);
                             const pal = COLOR_PALETTE[sub.color] || COLOR_PALETTE.indigo;
-                            return `<button type="button" onclick="openTaskModal('${t.id}')" class="w-full text-left px-1.5 py-0.5 rounded border ${pal.card} text-[10px] font-medium truncate hover:brightness-95 dark:hover:brightness-110 transition" title="${escapeHtml(t.title)} (${escapeHtml(sub.name)})">📝 ${escapeHtml(t.title)}</button>`;
+                            const isDone = t.status === 'terminada';
+                            const cls = isDone
+                              ? 'bg-emerald-500/20 border-emerald-500/70 text-emerald-700 dark:text-emerald-300 line-through'
+                              : pal.card;
+                            return `<button type="button" onclick="openTaskModal('${t.id}')" class="w-full text-left px-1.5 py-0.5 rounded border ${cls} text-[10px] font-medium truncate hover:brightness-95 dark:hover:brightness-110 transition" title="${escapeHtml(t.title)} (${escapeHtml(sub.name)})${isDone ? ' — Terminada' : ''}">${isDone ? '✅' : '📝'} ${escapeHtml(t.title)}</button>`;
                           }).join('')}
                           ${colTasks.length > 3 ? `<span class="text-[9px] text-center text-stone-400">+${colTasks.length - 3} más</span>` : ''}
                         </div>
@@ -1824,11 +1828,12 @@ create policy "Public access" on workspace_state for all using (true) with check
                   ${dayTasks.map(t => {
                     const sub = getSubject(t.subjectId);
                     const pal = COLOR_PALETTE[sub.color] || COLOR_PALETTE.indigo;
+                    const isDone = t.status === 'terminada';
                     return `
-                      <div onclick="openTaskModal('${t.id}')" class="cursor-pointer p-2.5 rounded-lg border ${pal.card} text-xs transition hover:brightness-95 dark:hover:brightness-110">
+                      <div onclick="openTaskModal('${t.id}')" class="cursor-pointer p-2.5 rounded-lg border ${pal.card} ${isDone ? 'ring-1 ring-emerald-500/60' : ''} text-xs transition hover:brightness-95 dark:hover:brightness-110">
                         <div class="flex items-center justify-between gap-2">
-                          <span class="font-semibold">${escapeHtml(t.title)}</span>
-                          <span class="text-[10px] px-1.5 py-0.5 rounded bg-white/60 dark:bg-stone-900/60">${escapeHtml(t.status.replace('_', ' '))}</span>
+                          <span class="font-semibold ${isDone ? 'line-through opacity-75' : ''}">${isDone ? '✅ ' : ''}${escapeHtml(t.title)}</span>
+                          <span class="text-[10px] px-1.5 py-0.5 rounded ${isDone ? 'bg-emerald-500 text-white font-semibold' : 'bg-white/60 dark:bg-stone-900/60'}">${isDone ? '✓ Terminada' : escapeHtml(t.status.replace('_', ' '))}</span>
                         </div>
                         <div class="text-[11px] opacity-85 mt-0.5">${escapeHtml(subjectLabel(sub))}</div>
                       </div>
@@ -1916,7 +1921,8 @@ create policy "Public access" on workspace_state for all using (true) with check
             ...dayTasks.map(t => {
               const sub = getSubject(t.subjectId);
               const pal = COLOR_PALETTE[sub.color] || COLOR_PALETTE.indigo;
-              return `<div class="px-1.5 py-0.5 rounded border ${pal.card} text-[10px] font-medium truncate">${escapeHtml(t.title)}</div>`;
+              const isDone = t.status === 'terminada';
+              return `<div class="px-1.5 py-0.5 rounded border ${pal.card} ${isDone ? 'ring-1 ring-emerald-500/60 line-through opacity-75' : ''} text-[10px] font-medium truncate">${isDone ? '✅ ' : ''}${escapeHtml(t.title)}</div>`;
             })
           ];
           const extraCount = Math.max(0, items.length - 3);
@@ -1984,10 +1990,11 @@ create policy "Public access" on workspace_state for all using (true) with check
               ${dayTasks.map(t => {
                 const sub = getSubject(t.subjectId);
                 const pal = COLOR_PALETTE[sub.color] || COLOR_PALETTE.indigo;
+                const isDone = t.status === 'terminada';
                 return `
-                  <div onclick="openTaskModal('${t.id}')" class="cursor-pointer p-1.5 rounded-lg border ${pal.card} text-[11px] leading-snug transition hover:brightness-95 dark:hover:brightness-110">
-                    <div class="font-semibold truncate">${escapeHtml(t.title)}</div>
-                    <div class="text-[10px] opacity-80 truncate">${escapeHtml(subjectLabel(sub))}</div>
+                  <div onclick="openTaskModal('${t.id}')" class="cursor-pointer p-1.5 rounded-lg border ${pal.card} ${isDone ? 'ring-1 ring-emerald-500/60' : ''} text-[11px] leading-snug transition hover:brightness-95 dark:hover:brightness-110">
+                    <div class="font-semibold truncate ${isDone ? 'line-through opacity-75' : ''}">${isDone ? '✅ ' : ''}${escapeHtml(t.title)}</div>
+                    <div class="text-[10px] opacity-80 truncate">${isDone ? '✓ Terminada · ' : ''}${escapeHtml(subjectLabel(sub))}</div>
                   </div>
                 `;
               }).join('')}
@@ -2178,6 +2185,41 @@ create policy "Public access" on workspace_state for all using (true) with check
               </div>
             `;
           }).join('')}
+          ${(() => {
+            const subIds = new Set(state.subjects.map(s => s.id));
+            const generalTasks = tasks.filter(t => !t.subjectId || t.subjectId === 'none' || !subIds.has(t.subjectId)).sort((a, b) => (a.dueDate || '').localeCompare(b.dueDate || ''));
+            if (generalTasks.length === 0) return '';
+            return `
+              <div oncontextmenu="onContextBoardCol(event, 'subject', 'none')" class="min-w-[290px] w-[300px] shrink-0 rounded-xl border border-dashed border-stone-300 dark:border-stone-700 bg-stone-50/70 dark:bg-[#202020] p-3.5 flex flex-col gap-3">
+                <div class="flex items-center justify-between gap-2 pb-1 border-b border-stone-200/60 dark:border-stone-800">
+                  <div class="flex items-center gap-1.5 min-w-0">
+                    <span>📘</span>
+                    <h4 class="font-semibold text-sm truncate">Sin materia / General</h4>
+                    <span class="text-xs px-1.5 py-0.5 rounded-full bg-stone-200/80 dark:bg-stone-800 shrink-0">${generalTasks.length}</span>
+                  </div>
+                  <button type="button" onclick="openTaskModal(null, 'none')" class="text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline shrink-0">+ Añadir</button>
+                </div>
+                <div class="space-y-2.5">
+                  ${generalTasks.map(t => {
+                    const eis = EISENHOWER_META[t.eisenhower] || EISENHOWER_META.sin_asignar;
+                    const isDone = t.status === 'terminada';
+                    return `
+                      <div onclick="openTaskModal('${t.id}')" class="notion-card cursor-pointer p-3 rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 shadow-2xs space-y-2">
+                        <div class="flex items-start gap-2">
+                          <input type="checkbox" onclick="event.stopPropagation(); markDelivered('${t.id}')" class="mt-1 w-4 h-4 rounded border-stone-300 text-indigo-600 cursor-pointer" title="Marcar como entregada" />
+                          <span class="text-left font-medium text-sm leading-snug ${isDone ? 'line-through opacity-60' : ''}">${isDone ? '✅ ' : ''}${escapeHtml(t.title)}</span>
+                        </div>
+                        <div class="flex items-center justify-between gap-2 text-[11px]">
+                          <span>📅 ${formatShortDate(t.dueDate)}</span>
+                          <span class="px-1.5 py-0.5 rounded border ${eis.color}">${eis.label}</span>
+                        </div>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+            `;
+          })()}
         </div>
       `;
     }
