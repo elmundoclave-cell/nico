@@ -1231,11 +1231,15 @@ create policy "Public access" on workspace_state for all using (true) with check
       return headers;
     }
 
+    let isPushingCloud = false;
+
     async function pushToCloud() {
+      syncTimer = null;
       const cfg = loadSyncCfg();
       if (!cfg || !cfg.url || !cfg.key) return;
       const baseUrl = cfg.url.replace(/\/+$/, '');
       if (!baseUrl.startsWith('https://')) return;
+      isPushingCloud = true;
       updateSyncIndicator('syncing');
       try {
         const res = await fetch(`${baseUrl}/rest/v1/workspace_state`, {
@@ -1253,6 +1257,8 @@ create policy "Public access" on workspace_state for all using (true) with check
         updateSyncIndicator(res.ok ? 'ok' : 'err');
       } catch (e) {
         updateSyncIndicator('err');
+      } finally {
+        isPushingCloud = false;
       }
     }
 
@@ -1262,12 +1268,15 @@ create policy "Public access" on workspace_state for all using (true) with check
         updateSyncIndicator('off');
         return;
       }
+      // Never overwrite pending local edits that haven't finished pushing yet
+      if (!showSuccessToast && (syncTimer !== null || isPushingCloud)) return;
+
       const baseUrl = cfg.url.replace(/\/+$/, '');
       if (!baseUrl.startsWith('https://')) return;
       updateSyncIndicator('syncing');
       try {
         const spaceId = encodeURIComponent(cfg.spaceId || 'mi-entorno');
-        const res = await fetch(`${baseUrl}/rest/v1/workspace_state?id=eq.${spaceId}&select=data`, {
+        const res = await fetch(`${baseUrl}/rest/v1/workspace_state?id=eq.${spaceId}&select=data,updated_at`, {
           cache: 'no-store',
           headers: getSupabaseHeaders(cfg.key),
         });
@@ -1283,9 +1292,19 @@ create policy "Public access" on workspace_state for all using (true) with check
         }
         const rows = await res.json();
         if (Array.isArray(rows) && rows.length > 0 && rows[0].data) {
+          const cloudData = rows[0].data;
+          const cloudTs = Math.max(Number(cloudData._lastModified || 0), new Date(rows[0].updated_at || 0).getTime() || 0);
+          const localTs = Number(state._lastModified || 0);
+
+          if (!showSuccessToast && localTs > cloudTs + 1000) {
+            // Local state is newer than cloud: push local up instead of overwriting!
+            await pushToCloud();
+            return;
+          }
+
           const def = createDefaultState();
-          state = { ...def, ...rows[0].data, searchQuery: '', finance: { ...def.finance, ...(rows[0].data.finance || {}) } };
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          state = { ...def, ...cloudData, searchQuery: '', finance: { ...def.finance, ...(cloudData.finance || {}) } };
+          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
           renderAll();
           updateSyncIndicator('ok');
           if (showSuccessToast) showToast('☁️ Datos sincronizados desde la nube.');
@@ -1300,12 +1319,13 @@ create policy "Public access" on workspace_state for all using (true) with check
     }
 
     function saveState() {
+      state._lastModified = Date.now();
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       } catch (e) {}
       if (loadSyncCfg()) {
         clearTimeout(syncTimer);
-        syncTimer = setTimeout(pushToCloud, 800);
+        syncTimer = setTimeout(pushToCloud, 400);
       }
     }
 
