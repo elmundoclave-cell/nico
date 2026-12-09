@@ -1193,6 +1193,7 @@ create policy "Public access" on workspace_state for all using (true) with check
           }
           merged.sem2NotesSyncV2 = true;
         }
+        merged.searchQuery = '';
         return merged;
       } catch (e) {
         return createDefaultState();
@@ -1283,7 +1284,7 @@ create policy "Public access" on workspace_state for all using (true) with check
         const rows = await res.json();
         if (Array.isArray(rows) && rows.length > 0 && rows[0].data) {
           const def = createDefaultState();
-          state = { ...def, ...rows[0].data, finance: { ...def.finance, ...(rows[0].data.finance || {}) } };
+          state = { ...def, ...rows[0].data, searchQuery: '', finance: { ...def.finance, ...(rows[0].data.finance || {}) } };
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
           renderAll();
           updateSyncIndicator('ok');
@@ -1512,7 +1513,7 @@ create policy "Public access" on workspace_state for all using (true) with check
                             const cls = isDone
                               ? 'bg-emerald-500/20 border-emerald-500/70 text-emerald-700 dark:text-emerald-300 line-through'
                               : pal.card;
-                            return `<button type="button" onclick="openTaskModal('${t.id}')" class="w-full text-left px-1.5 py-0.5 rounded border ${cls} text-[10px] font-medium truncate hover:brightness-95 dark:hover:brightness-110 transition" title="${escapeHtml(t.title)} (${escapeHtml(sub.name)})${isDone ? ' — Terminada' : ''}">${isDone ? '✅' : '📝'} ${escapeHtml(t.title)}</button>`;
+                            return `<button type="button" onclick="openTaskModal('${t.id}')" oncontextmenu="onContextTask(event, '${t.id}')" class="w-full text-left px-1.5 py-0.5 rounded border ${cls} text-[10px] font-medium truncate hover:brightness-95 dark:hover:brightness-110 transition" title="${escapeHtml(t.title)} (${escapeHtml(sub.name)})${isDone ? ' — Terminada' : ''}">${isDone ? '✅' : '📝'} ${escapeHtml(t.title)}</button>`;
                           }).join('')}
                           ${colTasks.length > 3 ? `<span class="text-[9px] text-center text-stone-400">+${colTasks.length - 3} más</span>` : ''}
                         </div>
@@ -1830,7 +1831,7 @@ create policy "Public access" on workspace_state for all using (true) with check
                     const pal = COLOR_PALETTE[sub.color] || COLOR_PALETTE.indigo;
                     const isDone = t.status === 'terminada';
                     return `
-                      <div onclick="openTaskModal('${t.id}')" class="cursor-pointer p-2.5 rounded-lg border ${pal.card} ${isDone ? 'ring-1 ring-emerald-500/60' : ''} text-xs transition hover:brightness-95 dark:hover:brightness-110">
+                      <div onclick="openTaskModal('${t.id}')" oncontextmenu="onContextTask(event, '${t.id}')" class="cursor-pointer p-2.5 rounded-lg border ${pal.card} ${isDone ? 'ring-1 ring-emerald-500/60' : ''} text-xs transition hover:brightness-95 dark:hover:brightness-110">
                         <div class="flex items-center justify-between gap-2">
                           <span class="font-semibold ${isDone ? 'line-through opacity-75' : ''}">${isDone ? '✅ ' : ''}${escapeHtml(t.title)}</span>
                           <span class="text-[10px] px-1.5 py-0.5 rounded ${isDone ? 'bg-emerald-500 text-white font-semibold' : 'bg-white/60 dark:bg-stone-900/60'}">${isDone ? '✓ Terminada' : escapeHtml(t.status.replace('_', ' '))}</span>
@@ -1992,7 +1993,7 @@ create policy "Public access" on workspace_state for all using (true) with check
                 const pal = COLOR_PALETTE[sub.color] || COLOR_PALETTE.indigo;
                 const isDone = t.status === 'terminada';
                 return `
-                  <div onclick="openTaskModal('${t.id}')" class="cursor-pointer p-1.5 rounded-lg border ${pal.card} ${isDone ? 'ring-1 ring-emerald-500/60' : ''} text-[11px] leading-snug transition hover:brightness-95 dark:hover:brightness-110">
+                  <div onclick="openTaskModal('${t.id}')" oncontextmenu="onContextTask(event, '${t.id}')" class="cursor-pointer p-1.5 rounded-lg border ${pal.card} ${isDone ? 'ring-1 ring-emerald-500/60' : ''} text-[11px] leading-snug transition hover:brightness-95 dark:hover:brightness-110">
                     <div class="font-semibold truncate ${isDone ? 'line-through opacity-75' : ''}">${isDone ? '✅ ' : ''}${escapeHtml(t.title)}</div>
                     <div class="text-[10px] opacity-80 truncate">${isDone ? '✓ Terminada · ' : ''}${escapeHtml(subjectLabel(sub))}</div>
                   </div>
@@ -2080,7 +2081,7 @@ create policy "Public access" on workspace_state for all using (true) with check
                         const sub = getSubject(t.subjectId);
                         const pal = COLOR_PALETTE[sub.color] || COLOR_PALETTE.indigo;
                         return `
-                          <div onclick="openTaskModal('${t.id}')" class="notion-card cursor-pointer p-3.5 rounded-xl border ${pal.card} shadow-2xs space-y-2.5">
+                          <div onclick="openTaskModal('${t.id}')" oncontextmenu="onContextTask(event, '${t.id}')" class="notion-card cursor-pointer p-3.5 rounded-xl border ${pal.card} shadow-2xs space-y-2.5">
                             <div class="flex items-start gap-2.5">
                               <input type="checkbox" onclick="event.stopPropagation(); markDelivered('${t.id}')" class="mt-1 w-4 h-4 rounded border-stone-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer" title="Marcar como entregada (desaparece del tablero)" />
                               <div class="flex-1 min-w-0 font-medium text-sm leading-snug">
@@ -2159,7 +2160,7 @@ create policy "Public access" on workspace_state for all using (true) with check
                         const days = daysUntil(t.dueDate);
                         const urgentDateClass = days < 0 ? 'text-rose-500 font-semibold' : days <= 2 ? 'text-amber-500 font-medium' : 'text-stone-500 dark:text-stone-400';
                         return `
-                          <div onclick="openTaskModal('${t.id}')" class="notion-card cursor-pointer p-3 rounded-xl border ${pal.card} shadow-2xs space-y-2">
+                          <div onclick="openTaskModal('${t.id}')" oncontextmenu="onContextTask(event, '${t.id}')" class="notion-card cursor-pointer p-3 rounded-xl border ${pal.card} shadow-2xs space-y-2">
                             <div class="flex items-start gap-2">
                               <input type="checkbox" onclick="event.stopPropagation(); markDelivered('${t.id}')" class="mt-1 w-4 h-4 rounded border-stone-300 text-indigo-600 cursor-pointer" title="Marcar como entregada" />
                               <span class="text-left font-medium text-sm leading-snug ${t.status === 'terminada' ? 'line-through opacity-60' : ''}">
@@ -2204,7 +2205,7 @@ create policy "Public access" on workspace_state for all using (true) with check
                     const eis = EISENHOWER_META[t.eisenhower] || EISENHOWER_META.sin_asignar;
                     const isDone = t.status === 'terminada';
                     return `
-                      <div onclick="openTaskModal('${t.id}')" class="notion-card cursor-pointer p-3 rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 shadow-2xs space-y-2">
+                      <div onclick="openTaskModal('${t.id}')" oncontextmenu="onContextTask(event, '${t.id}')" class="notion-card cursor-pointer p-3 rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 shadow-2xs space-y-2">
                         <div class="flex items-start gap-2">
                           <input type="checkbox" onclick="event.stopPropagation(); markDelivered('${t.id}')" class="mt-1 w-4 h-4 rounded border-stone-300 text-indigo-600 cursor-pointer" title="Marcar como entregada" />
                           <span class="text-left font-medium text-sm leading-snug ${isDone ? 'line-through opacity-60' : ''}">${isDone ? '✅ ' : ''}${escapeHtml(t.title)}</span>
@@ -2248,7 +2249,7 @@ create policy "Public access" on workspace_state for all using (true) with check
                         const sub = getSubject(t.subjectId);
                         const pal = COLOR_PALETTE[sub.color] || COLOR_PALETTE.indigo;
                         return `
-                          <div onclick="openTaskModal('${t.id}')" class="notion-card cursor-pointer p-3 rounded-xl border ${pal.card} space-y-2">
+                          <div onclick="openTaskModal('${t.id}')" oncontextmenu="onContextTask(event, '${t.id}')" class="notion-card cursor-pointer p-3 rounded-xl border ${pal.card} space-y-2">
                             <div class="flex items-start gap-2">
                               <input type="checkbox" onclick="event.stopPropagation(); markDelivered('${t.id}')" class="mt-0.5 w-4 h-4 rounded border-stone-300 text-indigo-600 cursor-pointer" title="Marcar como entregada" />
                               <div class="flex-1 min-w-0">
@@ -2546,6 +2547,38 @@ create policy "Public access" on workspace_state for all using (true) with check
           action: () => {
             window.deleteScheduleItem(itemId);
             showToast('Bloque eliminado del horario.');
+          },
+        },
+      ]);
+    };
+
+    window.onContextTask = function(e, taskId) {
+      e.preventDefault();
+      e.stopPropagation();
+      const t = state.tasks.find(x => x.id === taskId);
+      if (!t) return;
+      const isDone = t.status === 'terminada';
+      showContextMenu(e.clientX, e.clientY, [
+        {
+          label: '✏️ Editar tarea',
+          action: () => openTaskModal(taskId),
+        },
+        {
+          label: isDone ? '⏳ Volver a pendiente' : '✅ Marcar como terminada',
+          action: () => {
+            t.status = isDone ? 'pendiente' : 'terminada';
+            saveState();
+            renderAll();
+            showToast(t.status === 'terminada' ? '✅ Tarea marcada como terminada.' : 'Tarea movida a pendiente.');
+          },
+        },
+        {
+          label: '🗑️ Eliminar tarea',
+          action: () => {
+            state.tasks = state.tasks.filter(x => x.id !== taskId);
+            saveState();
+            renderAll();
+            showToast('Tarea eliminada.');
           },
         },
       ]);
@@ -3080,12 +3113,17 @@ create policy "Public access" on workspace_state for all using (true) with check
 
     function renderAll() {
       document.documentElement.classList.toggle('dark', !!state.darkMode);
-      renderWorkspaceSwitcher();
-      renderHeaderStatsAndSchedule();
-      renderWeeklyCalendar();
-      renderMainView();
-      renderGradesWorkspace();
-      renderFinanceWorkspace();
+      const steps = [
+        renderWorkspaceSwitcher,
+        renderHeaderStatsAndSchedule,
+        renderWeeklyCalendar,
+        renderMainView,
+        renderGradesWorkspace,
+        renderFinanceWorkspace,
+      ];
+      steps.forEach(fn => {
+        try { fn(); } catch (err) { console.error('Render error in', fn.name, err); }
+      });
       if (window.lucide) lucide.createIcons();
     }
 
