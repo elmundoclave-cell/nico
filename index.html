@@ -103,7 +103,11 @@
           <i data-lucide="archive" class="w-4 h-4 text-stone-500 dark:text-stone-400"></i>
           <span id="archived-count-badge" class="text-xs text-stone-500 dark:text-stone-400">0</span>
         </button>
-        <button id="btn-integrations" type="button" class="inline-flex items-center gap-1.5 px-2 py-1.5 rounded-lg border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 hover:bg-stone-50 dark:hover:bg-stone-700 text-xs font-medium transition" title="Sincronización nube (PC/Celular), Google Calendar y Gmail">
+                <button id="btn-notifications" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 hover:bg-stone-50 dark:hover:bg-stone-700 text-xs font-medium transition" title="Activar notificaciones de tareas urgentes y recordatorios">
+          <i data-lucide="bell" class="w-4 h-4 text-amber-500"></i>
+          <span id="notif-status-dot" class="w-2 h-2 rounded-full bg-stone-400"></span>
+        </button>
+<button id="btn-integrations" type="button" class="inline-flex items-center gap-1.5 px-2 py-1.5 rounded-lg border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 hover:bg-stone-50 dark:hover:bg-stone-700 text-xs font-medium transition" title="Sincronización nube (PC/Celular), Google Calendar y Gmail">
           <i data-lucide="cloud" class="w-4 h-4 text-stone-500 dark:text-stone-400"></i>
           <span id="sync-status-dot" class="w-2 h-2 rounded-full bg-stone-400" title="Solo local"></span>
         </button>
@@ -162,7 +166,7 @@
           <div class="flex items-center gap-2">
             <h3 class="font-semibold text-base flex items-center gap-2">
               <i data-lucide="calendar-days" class="w-4 h-4 text-indigo-600 dark:text-indigo-400"></i>
-              <span>Calendario Semanal (Tareas y Eventos)</span>
+              <span id="calendar-heading-title">Calendario Semanal (Tareas y Eventos)</span>
             </h3>
             <span id="week-mode-badge" class="text-xs font-medium px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200/60 dark:border-indigo-800/60">
               Esta semana
@@ -172,6 +176,14 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-1.5">
+          <div class="inline-flex rounded-lg border border-stone-200 dark:border-stone-700 bg-stone-100/70 dark:bg-stone-800/70 p-0.5 text-xs font-medium">
+            <button type="button" data-calmode="daily" class="cal-mode-btn px-2.5 py-1 rounded-md transition">Diario</button>
+            <button type="button" data-calmode="weekly" class="cal-mode-btn px-2.5 py-1 rounded-md transition">Semanal</button>
+            <button type="button" data-calmode="monthly" class="cal-mode-btn px-2.5 py-1 rounded-md transition">Mensual</button>
+          </div>
+          <button id="btn-toggle-holidays" type="button" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300 text-xs font-medium transition" title="Mostrar u ocultar festivos de Colombia">
+            🇨🇴 Festivos
+          </button>
           <button id="btn-new-event" type="button" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-purple-600/15 hover:bg-purple-600/25 text-purple-700 dark:text-purple-300 border border-purple-500/30 text-xs font-medium transition">
             <i data-lucide="calendar-plus" class="w-3.5 h-3.5"></i>
             <span>+ Evento</span>
@@ -561,6 +573,16 @@
         </div>
 
         <div>
+          <label for="task-reminder" class="block text-xs font-medium text-stone-600 dark:text-stone-400 mb-1">🔔 Recordatorio de entrega</label>
+          <select id="task-reminder" class="w-full px-3 py-2 rounded-lg border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/40">
+            <option value="none">Sin recordatorio</option>
+            <option value="same_day">El mismo día (08:00 AM)</option>
+            <option value="1d">1 día antes</option>
+            <option value="2d">2 días antes</option>
+          </select>
+        </div>
+
+        <div>
           <label for="task-notes" class="block text-xs font-medium text-stone-600 dark:text-stone-400 mb-1">Notas / Enlace de entrega (opcional)</label>
           <textarea id="task-notes" rows="2" placeholder="Ej: Subir PDF a Moodle antes de las 11:59 PM..." class="w-full px-3 py-2 rounded-lg border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/40"></textarea>
         </div>
@@ -601,8 +623,41 @@
           </div>
           <div>
             <label for="event-time" class="block text-xs font-medium text-stone-600 dark:text-stone-400 mb-1">Hora (opcional)</label>
-            <input id="event-time" type="text" placeholder="Ej: 15:00" class="w-full px-3 py-2 rounded-lg border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 text-sm" />
+            <input id="event-time" type="time" class="w-full px-3 py-2 rounded-lg border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 text-sm" />
           </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="event-recurrence" class="block text-xs font-medium text-stone-600 dark:text-stone-400 mb-1">Repetición periódica</label>
+            <select id="event-recurrence" class="w-full px-3 py-2 rounded-lg border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 text-sm">
+              <option value="none">Una sola vez</option>
+              <option value="weekly">Cada semana</option>
+              <option value="biweekly">Cada 2 semanas</option>
+              <option value="monthly">Cada mes</option>
+              <option value="bimonthly">Cada 2 meses</option>
+              <option value="quarterly">Cada 3 meses</option>
+              <option value="yearly">Cada año</option>
+            </select>
+          </div>
+          <div id="event-years-wrap" class="hidden">
+            <label for="event-years" class="block text-xs font-medium text-stone-600 dark:text-stone-400 mb-1">Duración</label>
+            <select id="event-years" class="w-full px-3 py-2 rounded-lg border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 text-sm">
+              <option value="1">1 año</option>
+              <option value="2">2 años</option>
+              <option value="3">3 años</option>
+              <option value="5">5 años</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label for="event-reminder" class="block text-xs font-medium text-stone-600 dark:text-stone-400 mb-1">🔔 Recordatorio</label>
+          <select id="event-reminder" class="w-full px-3 py-2 rounded-lg border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 text-sm">
+            <option value="none">Sin recordatorio</option>
+            <option value="at_time">A la hora del evento</option>
+            <option value="15m">15 minutos antes</option>
+            <option value="1h">1 hora antes</option>
+            <option value="1d">1 día antes</option>
+          </select>
         </div>
         <div class="flex justify-end gap-2 pt-2">
           <button id="cancel-modal-event" type="button" class="px-4 py-2 rounded-lg text-xs font-medium border border-stone-200 dark:border-stone-700">Cancelar</button>
@@ -1488,86 +1543,437 @@ create policy "Public access" on workspace_state for all using (true) with check
     function getTargetWeekMonday() {
       const now = new Date();
       now.setHours(0, 0, 0, 0);
-      const day = now.getDay();
-      const diffToMonday = day === 0 ? -6 : 1 - day;
-      const monday = new Date(now);
-      monday.setDate(now.getDate() + diffToMonday);
+      const day = now.getDay(); // 0=Sun..6=Sat
+      // Start week on Saturday (Sáb -> Dom -> Lun -> Mar -> Mié -> Jue -> Vie)
+      const diffToSaturday = day === 6 ? 0 : -(day + 1);
+      const saturday = new Date(now);
+      saturday.setDate(now.getDate() + diffToSaturday);
 
       let offsetWeeks = state.weekOffset;
-      if (offsetWeeks === null) {
-        offsetWeeks = (day === 6 || day === 0) ? 1 : 0;
+      if (offsetWeeks === null || offsetWeeks === undefined) {
+        offsetWeeks = 0;
       }
-      monday.setDate(monday.getDate() + offsetWeeks * 7);
-      return { monday, offsetWeeks };
+      saturday.setDate(saturday.getDate() + offsetWeeks * 7);
+      return { monday: saturday, offsetWeeks };
     }
 
+    const CO_HOLIDAYS_CACHE = {};
+    function getEasterSunday(year) {
+      const a = year % 19;
+      const b = Math.floor(year / 100);
+      const c = year % 100;
+      const d = Math.floor(b / 4);
+      const e = b % 4;
+      const f = Math.floor((b + 8) / 25);
+      const g = Math.floor((b - f + 1) / 3);
+      const h = (19 * a + b - d - g + 15) % 30;
+      const i = Math.floor(c / 4);
+      const k = c % 4;
+      const l = (32 + 2 * e + 2 * i - h - k) % 7;
+      const m = Math.floor((a + 11 * h + 22 * l) / 451);
+      const month = Math.floor((h + l - 7 * m + 114) / 31) - 1;
+      const day = ((h + l - 7 * m + 114) % 31) + 1;
+      return new Date(year, month, day);
+    }
+
+    function toLocalIso(dt) {
+      const y = dt.getFullYear();
+      const m = String(dt.getMonth() + 1).padStart(2, '0');
+      const d = String(dt.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function nextMondayIso(year, month0, day) {
+      const dt = new Date(year, month0, day);
+      const dow = dt.getDay(); // 0=Sun, 1=Mon...
+      if (dow !== 1) {
+        const diff = dow === 0 ? 1 : (8 - dow);
+        dt.setDate(dt.getDate() + diff);
+      }
+      return toLocalIso(dt);
+    }
+
+    function getColombianHolidays(year) {
+      if (CO_HOLIDAYS_CACHE[year]) return CO_HOLIDAYS_CACHE[year];
+      const map = new Map();
+      // Fixed holidays
+      map.set(`${year}-01-01`, 'Año Nuevo');
+      map.set(`${year}-05-01`, 'Día del Trabajo');
+      map.set(`${year}-07-20`, 'Independencia');
+      map.set(`${year}-08-07`, 'Batalla de Boyacá');
+      map.set(`${year}-12-08`, 'Inmaculada Concepción');
+      map.set(`${year}-12-25`, 'Navidad');
+      // Ley Emiliani (shifted to next Monday)
+      map.set(nextMondayIso(year, 0, 6), 'Reyes Magos');
+      map.set(nextMondayIso(year, 2, 19), 'San José');
+      map.set(nextMondayIso(year, 5, 29), 'San Pedro y San Pablo');
+      map.set(nextMondayIso(year, 7, 15), 'Asunción de la Virgen');
+      map.set(nextMondayIso(year, 9, 12), 'Día de la Raza');
+      map.set(nextMondayIso(year, 10, 1), 'Todos los Santos');
+      map.set(nextMondayIso(year, 10, 11), 'Indep. de Cartagena');
+      // Easter-relative holidays
+      const easter = getEasterSunday(year);
+      const addDays = (base, days) => {
+        const dt = new Date(base);
+        dt.setDate(dt.getDate() + days);
+        return dt;
+      };
+      map.set(toLocalIso(addDays(easter, -3)), 'Jueves Santo');
+      map.set(toLocalIso(addDays(easter, -2)), 'Viernes Santo');
+      const asc = addDays(easter, 39);
+      map.set(nextMondayIso(asc.getFullYear(), asc.getMonth(), asc.getDate()), 'Ascensión del Señor');
+      const corpus = addDays(easter, 60);
+      map.set(nextMondayIso(corpus.getFullYear(), corpus.getMonth(), corpus.getDate()), 'Corpus Christi');
+      const sagrado = addDays(easter, 68);
+      map.set(nextMondayIso(sagrado.getFullYear(), sagrado.getMonth(), sagrado.getDate()), 'Sagrado Corazón');
+
+      CO_HOLIDAYS_CACHE[year] = map;
+      return map;
+    }
+
+    function sendWebNotification(title, body) {
+      if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+        try {
+          new Notification(title, { body });
+        } catch (_) {}
+      }
+    }
+
+    function updateNotifIndicator() {
+      const dot = document.getElementById('notif-status-dot');
+      if (!dot) return;
+      const urgentCount = (state.tasks || []).filter(t => !t.delivered && t.eisenhower === 'hacer').length;
+      const granted = typeof Notification !== 'undefined' && Notification.permission === 'granted';
+      if (urgentCount > 0) dot.className = 'w-2 h-2 rounded-full bg-rose-500 animate-pulse';
+      else if (granted) dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+      else dot.className = 'w-2 h-2 rounded-full bg-stone-400';
+    }
+
+    function checkReminders(isManual = false) {
+      updateNotifIndicator();
+      const now = new Date();
+      const todayIso = toLocalIso(now);
+
+      // 1. Eisenhower Urgent (Q1: 'hacer') notification
+      const urgentTasks = (state.tasks || []).filter(t => !t.delivered && t.eisenhower === 'hacer');
+      let lastUrgentDay = '';
+      try { lastUrgentDay = localStorage.getItem('unispace_notified_urgent_day') || ''; } catch (_) {}
+      if (urgentTasks.length > 0 && (isManual || lastUrgentDay !== todayIso)) {
+        const preview = urgentTasks.slice(0, 3).map(t => `• ${t.title} (${t.dueDate || 'sin fecha'})`).join('\n');
+        const title = `🔴 Tienes ${urgentTasks.length} tarea${urgentTasks.length > 1 ? 's' : ''} en Urgente (Eisenhower)`;
+        sendWebNotification(title, preview);
+        showToast(title);
+        try { localStorage.setItem('unispace_notified_urgent_day', todayIso); } catch (_) {}
+      } else if (isManual && urgentTasks.length === 0) {
+        showToast('🔔 Recordatorios activos. No tienes tareas en Urgente.');
+      }
+
+      // 2. Scheduled Task & Event reminders (no classes)
+      let notifiedMap = {};
+      try { notifiedMap = JSON.parse(localStorage.getItem('unispace_notified_items') || '{}'); } catch (_) {}
+      let changed = false;
+
+      const offsetMs = { at_time: 0, '15m': 15 * 60000, '1h': 3600000, '1d': 86400000, '2d': 172800000, same_day: 0 };
+
+      (state.tasks || []).filter(t => !t.delivered && t.reminder && t.reminder !== 'none' && t.dueDate).forEach(t => {
+        const key = `task:${t.id}:${t.dueDate}:${t.reminder}`;
+        if (notifiedMap[key]) return;
+        const target = new Date(`${t.dueDate}T08:00:00`);
+        const trigger = new Date(target.getTime() - (offsetMs[t.reminder] || 0));
+        if (now >= trigger && now <= new Date(target.getTime() + 86400000)) {
+          sendWebNotification(`⏰ Recordatorio de tarea: ${t.title}`, `Entrega: ${t.dueDate} • ${getSubject(t.subjectId).name}`);
+          showToast(`⏰ Tarea próxima: ${t.title}`);
+          notifiedMap[key] = true;
+          changed = true;
+        }
+      });
+
+      (state.events || []).filter(ev => ev.reminder && ev.reminder !== 'none' && ev.date).forEach(ev => {
+        const key = `ev:${ev.id}:${ev.date}:${ev.reminder}`;
+        if (notifiedMap[key]) return;
+        const timePart = ev.time && /^\d{2}:\d{2}$/.test(ev.time) ? ev.time : '08:00';
+        const target = new Date(`${ev.date}T${timePart}:00`);
+        const trigger = new Date(target.getTime() - (offsetMs[ev.reminder] || 0));
+        if (now >= trigger && now <= new Date(target.getTime() + 86400000)) {
+          sendWebNotification(`📅 Recordatorio de evento: ${ev.title}`, `${ev.date}${ev.time ? ' • ' + ev.time : ''}`);
+          showToast(`📅 Evento próximo: ${ev.title}`);
+          notifiedMap[key] = true;
+          changed = true;
+        }
+      });
+
+      if (changed) {
+        try { localStorage.setItem('unispace_notified_items', JSON.stringify(notifiedMap)); } catch (_) {}
+      }
+    }
+
+    window.openDailyCalendar = function(isoDate) {
+      state.calendarDate = isoDate || toLocalIso(new Date());
+      state.calendarMode = 'daily';
+      saveState();
+      renderWeeklyCalendar();
+      if (window.lucide) lucide.createIcons();
+    };
+
+    window.setCalendarMode = function(mode) {
+      if (!['daily', 'weekly', 'monthly'].includes(mode)) return;
+      state.calendarMode = mode;
+      if (mode === 'daily' && !state.calendarDate) {
+        state.calendarDate = toLocalIso(new Date());
+      }
+      saveState();
+      renderWeeklyCalendar();
+      if (window.lucide) lucide.createIcons();
+    };
+
     function renderWeeklyCalendar() {
+      const mode = state.calendarMode || 'weekly';
+      const todayIso = toLocalIso(new Date());
+      const activeTasks = state.tasks.filter(t => !t.delivered);
+      const grid = document.getElementById('weekly-calendar-grid');
+      const badge = document.getElementById('week-mode-badge');
+      const rangeLabel = document.getElementById('week-range-label');
+      const headingEl = document.getElementById('calendar-heading-title');
+      const autoBtn = document.getElementById('btn-week-auto');
+
+      // Highlight active mode button
+      document.querySelectorAll('.cal-mode-btn').forEach(btn => {
+        const active = btn.dataset.calmode === mode;
+        btn.className = active
+          ? 'cal-mode-btn px-2.5 py-1 rounded-md bg-white dark:bg-stone-900 text-indigo-600 dark:text-indigo-400 shadow-xs transition'
+          : 'cal-mode-btn px-2.5 py-1 rounded-md text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200 transition';
+      });
+
+      const holBtn = document.getElementById('btn-toggle-holidays');
+      if (holBtn) {
+        const on = state.showHolidays !== false;
+        holBtn.className = on
+          ? 'inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300 text-xs font-medium transition'
+          : 'inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-stone-200 dark:border-stone-700 text-stone-500 dark:text-stone-400 text-xs font-medium transition';
+      }
+
+      if (mode === 'daily') {
+        if (headingEl) headingEl.textContent = 'Calendario Diario (1 día a la vez)';
+        if (autoBtn) autoBtn.textContent = 'Hoy';
+        const curIso = state.calendarDate || todayIso;
+        const [yy, mm, dd] = curIso.split('-').map(Number);
+        const curDate = new Date(yy, mm - 1, dd);
+        const prevDate = new Date(yy, mm - 1, dd - 1);
+        const nextDate = new Date(yy, mm - 1, dd + 1);
+        const isToday = curIso === todayIso;
+        badge.textContent = isToday ? 'Hoy' : curDate.toLocaleDateString('es-CO', { weekday: 'long' });
+        rangeLabel.textContent = curDate.toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+
+        function renderSingleDaySlide(dt) {
+          const iso = toLocalIso(dt);
+          const slideIsToday = iso === todayIso;
+          const holidayName = (state.showHolidays !== false) ? getColombianHolidays(dt.getFullYear()).get(iso) : null;
+          const dayTasks = activeTasks.filter(t => t.dueDate === iso);
+          const dayEvents = (state.events || []).filter(e => e.date === iso);
+          const dow = dt.getDay();
+          const dayClasses = (state.schedule || []).filter(b => b.day === dow).sort((a, b) => a.startHour - b.startHour);
+
+          return `
+            <div oncontextmenu="onContextCalendarDay(event, '${iso}')" class="w-full min-w-full shrink-0 snap-center rounded-xl border ${slideIsToday ? 'border-indigo-400 dark:border-indigo-600 bg-indigo-50/20 dark:bg-indigo-950/15' : 'border-stone-200/80 dark:border-stone-800 bg-stone-50/40 dark:bg-stone-900/30'} p-4 space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-stone-200/70 dark:border-stone-800">
+                <div class="flex flex-wrap items-center gap-2">
+                  <button type="button" onclick="openDailyCalendar('${toLocalIso(new Date(dt.getFullYear(), dt.getMonth(), dt.getDate() - 1))}')" class="p-1 rounded-lg border border-stone-200 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800 text-xs" title="Día anterior">◀</button>
+                  <span class="text-sm font-bold capitalize">${dt.toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</span>
+                  <button type="button" onclick="openDailyCalendar('${toLocalIso(new Date(dt.getFullYear(), dt.getMonth(), dt.getDate() + 1))}')" class="p-1 rounded-lg border border-stone-200 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800 text-xs" title="Día siguiente">▶</button>
+                  ${holidayName ? `<span class="px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-xs font-semibold text-amber-700 dark:text-amber-300">🇨🇴 Festivo: ${escapeHtml(holidayName)}</span>` : ''}
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <button type="button" onclick="openTaskModal(null, null, '${iso}')" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium transition">+ Tarea hoy</button>
+                  <button type="button" onclick="document.getElementById('form-event').reset(); document.getElementById('event-date').value='${iso}'; document.getElementById('event-years-wrap').classList.add('hidden'); document.getElementById('modal-event').classList.remove('hidden'); document.getElementById('modal-event').classList.add('flex');" class="px-2.5 py-1 rounded-lg bg-purple-600/15 hover:bg-purple-600/25 text-purple-700 dark:text-purple-300 border border-purple-500/30 text-xs font-medium transition">+ Evento hoy</button>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="space-y-2">
+                  <h4 class="text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">Eventos y Tareas (${dayEvents.length + dayTasks.length})</h4>
+                  ${dayEvents.map(ev => `
+                    <div class="p-2.5 rounded-lg bg-purple-500/15 border border-purple-500/30 text-xs flex items-center justify-between gap-2">
+                      <div class="min-w-0">
+                        <div class="font-semibold text-purple-700 dark:text-purple-300">${escapeHtml(ev.title)}</div>
+                        ${ev.time ? `<div class="text-[11px] text-purple-600/80 dark:text-purple-300/80">🕒 ${escapeHtml(ev.time)}</div>` : ''}
+                      </div>
+                      <button type="button" onclick="deleteEvent('${ev.id}')" class="text-stone-400 hover:text-rose-500 px-1.5 py-0.5 text-sm" title="Eliminar evento">×</button>
+                    </div>
+                  `).join('')}
+                  ${dayTasks.map(t => {
+                    const sub = getSubject(t.subjectId);
+                    const pal = COLOR_PALETTE[sub.color] || COLOR_PALETTE.indigo;
+                    return `
+                      <div onclick="openTaskModal('${t.id}')" class="cursor-pointer p-2.5 rounded-lg border ${pal.card} text-xs transition hover:brightness-95 dark:hover:brightness-110">
+                        <div class="flex items-center justify-between gap-2">
+                          <span class="font-semibold">${escapeHtml(t.title)}</span>
+                          <span class="text-[10px] px-1.5 py-0.5 rounded bg-white/60 dark:bg-stone-900/60">${escapeHtml(t.status.replace('_', ' '))}</span>
+                        </div>
+                        <div class="text-[11px] opacity-85 mt-0.5">${escapeHtml(subjectLabel(sub))}</div>
+                      </div>
+                    `;
+                  }).join('')}
+                  ${(dayEvents.length === 0 && dayTasks.length === 0) ? '<p class="text-xs text-stone-400 py-3">Sin tareas ni eventos programados para este día.</p>' : ''}
+                </div>
+
+                <div class="space-y-2">
+                  <h4 class="text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">Clases del día (${dayClasses.length})</h4>
+                  ${dayClasses.map(b => {
+                    const sub = getSubject(b.subjectId);
+                    const pal = COLOR_PALETTE[sub.color] || COLOR_PALETTE.indigo;
+                    return `
+                      <div class="p-2.5 rounded-lg border ${pal.card} text-xs flex items-center justify-between gap-2">
+                        <div class="min-w-0">
+                          <div class="font-semibold">${escapeHtml(subjectLabel(sub))}</div>
+                          <div class="text-[11px] opacity-85">${formatHour(b.startHour)} – ${formatHour(b.endHour)} ${b.campus ? '• ' + escapeHtml(b.campus) : ''} ${b.room ? '• Salón ' + escapeHtml(b.room) : ''}</div>
+                        </div>
+                      </div>
+                    `;
+                  }).join('')}
+                  ${dayClasses.length === 0 ? '<p class="text-xs text-stone-400 py-3">Sin clases registradas para este día.</p>' : ''}
+                </div>
+              </div>
+              <p class="text-[11px] text-stone-400 text-center">Desliza hacia la izquierda o derecha (o usa ◀ ▶) para cambiar de día</p>
+            </div>
+          `;
+        }
+
+        grid.className = 'block';
+        grid.innerHTML = `<div id="daily-snap-track" class="flex overflow-x-auto snap-x snap-mandatory scroll-smooth no-scrollbar gap-0">${renderSingleDaySlide(prevDate)}${renderSingleDaySlide(curDate)}${renderSingleDaySlide(nextDate)}</div>`;
+        const track = document.getElementById('daily-snap-track');
+        if (track) {
+          track.scrollLeft = track.clientWidth;
+          let snapTimer = null;
+          track.addEventListener('scroll', () => {
+            clearTimeout(snapTimer);
+            snapTimer = setTimeout(() => {
+              const w = track.clientWidth || 1;
+              const idx = Math.round(track.scrollLeft / w);
+              if (idx === 0) openDailyCalendar(toLocalIso(prevDate));
+              else if (idx === 2) openDailyCalendar(toLocalIso(nextDate));
+            }, 160);
+          }, { passive: true });
+        }
+        return;
+      }
+
+      if (mode === 'monthly') {
+        if (headingEl) headingEl.textContent = 'Calendario Mensual (Tareas y Eventos)';
+        if (autoBtn) autoBtn.textContent = 'Mes actual';
+        const offsetMonths = state.monthOffset || 0;
+        const now = new Date();
+        const targetMonth = new Date(now.getFullYear(), now.getMonth() + offsetMonths, 1);
+        const year = targetMonth.getFullYear();
+        const month = targetMonth.getMonth();
+        badge.textContent = offsetMonths === 0 ? 'Mes actual' : (offsetMonths > 0 ? `En ${offsetMonths} mes(es)` : `Hace ${Math.abs(offsetMonths)} mes(es)`);
+        const monthTitle = targetMonth.toLocaleDateString('es-CO', { month: 'long', year: 'numeric' });
+        rangeLabel.textContent = monthTitle.charAt(0).toUpperCase() + monthTitle.slice(1);
+
+        // Start on Monday of the week containing the 1st of the month
+        const firstDow = targetMonth.getDay(); // 0=Sun..6=Sat
+        const startOffset = firstDow === 0 ? -6 : (1 - firstDow);
+        const gridStart = new Date(year, month, 1 + startOffset);
+        const lastDay = new Date(year, month + 1, 0);
+        const lastDow = lastDay.getDay();
+        const endOffset = lastDow === 0 ? 0 : (7 - lastDow);
+        const gridEnd = new Date(year, month + 1, endOffset);
+
+        const weekDayNames = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+        grid.className = 'grid grid-cols-7 gap-1.5 sm:gap-2';
+        let mHtml = weekDayNames.map(n => `<div class="text-center text-[11px] font-semibold text-stone-500 dark:text-stone-400 py-1">${n}</div>`).join('');
+
+        let cur = new Date(gridStart);
+        while (cur <= gridEnd) {
+          const iso = toLocalIso(cur);
+          const inMonth = cur.getMonth() === month;
+          const isToday = iso === todayIso;
+          const holidayName = (state.showHolidays !== false) ? getColombianHolidays(cur.getFullYear()).get(iso) : null;
+          const dayTasks = activeTasks.filter(t => t.dueDate === iso);
+          const dayEvents = (state.events || []).filter(e => e.date === iso);
+          const items = [
+            ...dayEvents.map(ev => `<div class="px-1.5 py-0.5 rounded bg-purple-500/15 text-purple-700 dark:text-purple-300 text-[10px] font-medium truncate">${escapeHtml(ev.title)}</div>`),
+            ...dayTasks.map(t => {
+              const sub = getSubject(t.subjectId);
+              const pal = COLOR_PALETTE[sub.color] || COLOR_PALETTE.indigo;
+              return `<div class="px-1.5 py-0.5 rounded border ${pal.card} text-[10px] font-medium truncate">${escapeHtml(t.title)}</div>`;
+            })
+          ];
+          const extraCount = Math.max(0, items.length - 3);
+
+          mHtml += `
+            <div onclick="openDailyCalendar('${iso}')" oncontextmenu="onContextCalendarDay(event, '${iso}')" class="cursor-pointer rounded-xl border ${isToday ? 'border-indigo-500 bg-indigo-50/40 dark:bg-indigo-950/30' : 'border-stone-200/80 dark:border-stone-800 bg-stone-50/40 dark:bg-stone-900/30'} ${inMonth ? '' : 'opacity-45'} p-1.5 sm:p-2 min-h-[88px] sm:min-h-[104px] flex flex-col gap-1 hover:border-indigo-400 transition" title="Clic para abrir vista diaria">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold ${isToday ? 'px-1.5 py-0.5 rounded-md bg-indigo-600 text-white' : 'text-stone-700 dark:text-stone-300'}">${cur.getDate()}</span>
+                ${holidayName ? `<span class="text-[10px]" title="Festivo: ${escapeHtml(holidayName)}">🇨🇴</span>` : ''}
+              </div>
+              ${holidayName ? `<div class="px-1 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300 text-[9px] font-semibold truncate">${escapeHtml(holidayName)}</div>` : ''}
+              ${items.slice(0, 3).join('')}
+              ${extraCount > 0 ? `<div class="text-[10px] text-stone-400 font-medium">+${extraCount} más</div>` : ''}
+            </div>
+          `;
+          cur.setDate(cur.getDate() + 1);
+        }
+        grid.innerHTML = mHtml;
+        return;
+      }
+
+      // Default: Weekly mode
+      if (headingEl) headingEl.textContent = 'Calendario Semanal (Tareas y Eventos)';
+      if (autoBtn) autoBtn.textContent = 'Semana actual';
       const { monday, offsetWeeks } = getTargetWeekMonday();
       const sunday = new Date(monday);
       sunday.setDate(monday.getDate() + 6);
 
-      const badge = document.getElementById('week-mode-badge');
       if (offsetWeeks === 0) badge.textContent = 'Esta semana';
       else if (offsetWeeks === 1) badge.textContent = 'Próxima semana';
       else if (offsetWeeks < 0) badge.textContent = `Hace ${Math.abs(offsetWeeks)} sem.`;
       else badge.textContent = `En ${offsetWeeks} semanas`;
 
-      document.getElementById('week-range-label').textContent =
+      rangeLabel.textContent =
         `${monday.toLocaleDateString('es-CO', { day: 'numeric', month: 'short' })} — ${sunday.toLocaleDateString('es-CO', { day: 'numeric', month: 'short', year: 'numeric' })}`;
 
-      const todayIso = isoOffset(0);
-      const activeTasks = state.tasks.filter(t => !t.delivered);
-      const grid = document.getElementById('weekly-calendar-grid');
-
+      grid.className = 'flex gap-2.5 overflow-x-auto pb-2 scroll-smooth';
       let html = '';
       for (let i = 0; i < 7; i++) {
         const d = new Date(monday);
         d.setDate(monday.getDate() + i);
-        const iso = d.toISOString().split('T')[0];
+        const iso = toLocalIso(d);
         const isToday = iso === todayIso;
+        const holidayName = (state.showHolidays !== false) ? getColombianHolidays(d.getFullYear()).get(iso) : null;
         const dayTasks = activeTasks.filter(t => t.dueDate === iso);
         const dayEvents = (state.events || []).filter(e => e.date === iso);
 
         html += `
-          <div oncontextmenu="onContextCalendarDay(event, '${iso}')" class="rounded-xl border ${isToday ? 'border-indigo-400 dark:border-indigo-600 bg-indigo-50/30 dark:bg-indigo-950/20' : 'border-stone-200/80 dark:border-stone-800 bg-stone-50/40 dark:bg-stone-900/30'} p-2.5 flex flex-col min-h-[130px]">
-            <div class="flex items-center justify-between mb-2 pb-1.5 border-b border-stone-200/60 dark:border-stone-800">
+          <div oncontextmenu="onContextCalendarDay(event, '${iso}')" class="min-w-[165px] flex-1 rounded-xl border ${isToday ? 'border-indigo-400 dark:border-indigo-600 bg-indigo-50/30 dark:bg-indigo-950/20' : 'border-stone-200/80 dark:border-stone-800 bg-stone-50/40 dark:bg-stone-900/30'} p-2.5 flex flex-col min-h-[140px]">
+            <button type="button" onclick="openDailyCalendar('${iso}')" class="w-full flex items-center justify-between mb-2 pb-1.5 border-b border-stone-200/60 dark:border-stone-800 hover:text-indigo-600 dark:hover:text-indigo-400 transition text-left" title="Clic para abrir vista diaria de este día">
               <span class="text-xs font-semibold ${isToday ? 'text-indigo-600 dark:text-indigo-400' : 'text-stone-600 dark:text-stone-300'}">${DAYS_SHORT[d.getDay()]}</span>
               <span class="text-xs font-medium ${isToday ? 'px-1.5 py-0.5 rounded-md bg-indigo-600 text-white' : 'text-stone-400'}">${d.getDate()}</span>
-            </div>
+            </button>
             <div class="space-y-1.5 flex-1">
+              ${holidayName ? `<div class="px-1.5 py-1 rounded-md bg-amber-500/15 border border-amber-500/30 text-[10px] font-semibold text-amber-700 dark:text-amber-300 truncate" title="Festivo en Colombia: ${escapeHtml(holidayName)}">🇨🇴 ${escapeHtml(holidayName)}</div>` : ''}
               ${dayEvents.map(ev => `
                 <div class="p-1.5 rounded-lg bg-purple-500/15 border border-purple-500/30 text-[11px] flex items-center justify-between gap-1">
                   <div class="min-w-0">
-                    <div class="font-semibold text-purple-700 dark:text-purple-300 truncate">📌 ${escapeHtml(ev.title)}</div>
-                    ${ev.time ? `<div class="text-[10px] text-purple-600/80 dark:text-purple-300/70">${escapeHtml(ev.time)}</div>` : ''}
+                    <div class="font-semibold text-purple-700 dark:text-purple-300 truncate">${escapeHtml(ev.title)}</div>
+                    ${ev.time ? `<div class="text-[10px] text-purple-600/80 dark:text-purple-300/80">${escapeHtml(ev.time)}</div>` : ''}
                   </div>
-                  <button type="button" onclick="deleteEvent('${ev.id}')" class="text-purple-400 hover:text-rose-500 shrink-0" title="Quitar evento">×</button>
+                  <button type="button" onclick="deleteEvent('${ev.id}')" class="text-stone-400 hover:text-rose-500 px-1" title="Eliminar evento">×</button>
                 </div>
               `).join('')}
-
-              ${dayTasks.length === 0 && dayEvents.length === 0
-                ? `<div class="text-[11px] text-stone-400 dark:text-stone-600 italic py-1 text-center">Libre</div>`
-                : dayTasks.map(t => {
-                    const sub = getSubject(t.subjectId);
-                    const pal = COLOR_PALETTE[sub.color] || COLOR_PALETTE.indigo;
-                    return `
-                      <div onclick="openTaskModal('${t.id}')" class="cursor-pointer p-1.5 rounded-lg border ${pal.card} shadow-2xs text-[11px] space-y-1 hover:brightness-95 dark:hover:brightness-110 transition">
-                        <div class="flex items-start gap-1.5">
-                          <input type="checkbox" onclick="event.stopPropagation(); markDelivered('${t.id}')" class="mt-0.5 rounded border-stone-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer" title="Marcar como entregada" />
-                          <span class="text-left font-medium leading-tight line-clamp-2 ${t.status === 'terminada' ? 'line-through opacity-60' : ''}">
-                            ${escapeHtml(t.title)}
-                          </span>
-                        </div>
-                        <div class="flex items-center justify-between gap-1">
-                          <span class="px-1.5 py-0.5 rounded text-[10px] font-medium truncate ${pal.bg} ${pal.text}">${escapeHtml(subjectLabel(sub))}</span>
-                        </div>
-                      </div>
-                    `;
-                  }).join('')
-              }
+              ${dayTasks.map(t => {
+                const sub = getSubject(t.subjectId);
+                const pal = COLOR_PALETTE[sub.color] || COLOR_PALETTE.indigo;
+                return `
+                  <div onclick="openTaskModal('${t.id}')" class="cursor-pointer p-1.5 rounded-lg border ${pal.card} text-[11px] leading-snug transition hover:brightness-95 dark:hover:brightness-110">
+                    <div class="font-semibold truncate">${escapeHtml(t.title)}</div>
+                    <div class="text-[10px] opacity-80 truncate">${escapeHtml(subjectLabel(sub))}</div>
+                  </div>
+                `;
+              }).join('')}
+              ${(dayTasks.length === 0 && dayEvents.length === 0 && !holidayName) ? '<p class="text-[11px] text-stone-400/70 italic pt-1">Libre</p>' : ''}
             </div>
             ${dayTasks.length < 3 ? `
-              <button type="button" onclick="openTaskModalForDate('${iso}')" class="mt-2 w-full py-1 rounded-lg border border-dashed border-stone-300/80 dark:border-stone-700 text-[11px] text-stone-500 dark:text-stone-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:border-indigo-400 transition">
+              <button type="button" onclick="openTaskModal(null, null, '${iso}')" class="mt-2 w-full py-1 rounded-lg border border-dashed border-stone-300/80 dark:border-stone-700 text-[11px] text-stone-500 dark:text-stone-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:border-indigo-400 transition">
                 + Tarea
               </button>
             ` : ''}
@@ -2682,6 +3088,7 @@ create policy "Public access" on workspace_state for all using (true) with check
         document.getElementById('task-status').value = t.status;
         document.getElementById('task-importance').value = t.importance || 'media';
         document.getElementById('task-eisenhower').value = t.eisenhower || 'sin_asignar';
+        document.getElementById('task-reminder').value = t.reminder || 'none';
         document.getElementById('task-notes').value = t.notes || '';
         delBtn.classList.remove('hidden');
       } else {
@@ -2691,6 +3098,7 @@ create policy "Public access" on workspace_state for all using (true) with check
         document.getElementById('task-due').value = isoOffset(3);
         document.getElementById('task-status').value = 'pendiente';
         document.getElementById('task-importance').value = 'media';
+        document.getElementById('task-reminder').value = 'none';
         document.getElementById('task-eisenhower').value = 'auto';
         delBtn.classList.add('hidden');
       }
@@ -2977,18 +3385,45 @@ create policy "Public access" on workspace_state for all using (true) with check
       document.getElementById('btn-edit-schedule').addEventListener('click', openScheduleModal);
       document.getElementById('close-modal-schedule').addEventListener('click', () => closeModal('modal-schedule'));
 
+      document.querySelectorAll('.cal-mode-btn').forEach(btn => {
+        btn.addEventListener('click', () => setCalendarMode(btn.dataset.calmode));
+      });
+
       document.getElementById('btn-week-prev').addEventListener('click', () => {
-        const { offsetWeeks } = getTargetWeekMonday();
-        state.weekOffset = offsetWeeks - 1;
+        const mode = state.calendarMode || 'weekly';
+        if (mode === 'daily') {
+          const cur = state.calendarDate || toLocalIso(new Date());
+          const [y, m, d] = cur.split('-').map(Number);
+          const dt = new Date(y, m - 1, d - 1);
+          state.calendarDate = toLocalIso(dt);
+        } else if (mode === 'monthly') {
+          state.monthOffset = (state.monthOffset || 0) - 1;
+        } else {
+          const { offsetWeeks } = getTargetWeekMonday();
+          state.weekOffset = offsetWeeks - 1;
+        }
         renderWeeklyCalendar();
       });
       document.getElementById('btn-week-next').addEventListener('click', () => {
-        const { offsetWeeks } = getTargetWeekMonday();
-        state.weekOffset = offsetWeeks + 1;
+        const mode = state.calendarMode || 'weekly';
+        if (mode === 'daily') {
+          const cur = state.calendarDate || toLocalIso(new Date());
+          const [y, m, d] = cur.split('-').map(Number);
+          const dt = new Date(y, m - 1, d + 1);
+          state.calendarDate = toLocalIso(dt);
+        } else if (mode === 'monthly') {
+          state.monthOffset = (state.monthOffset || 0) + 1;
+        } else {
+          const { offsetWeeks } = getTargetWeekMonday();
+          state.weekOffset = offsetWeeks + 1;
+        }
         renderWeeklyCalendar();
       });
       document.getElementById('btn-week-auto').addEventListener('click', () => {
-        state.weekOffset = null;
+        const mode = state.calendarMode || 'weekly';
+        if (mode === 'daily') state.calendarDate = toLocalIso(new Date());
+        else if (mode === 'monthly') state.monthOffset = 0;
+        else state.weekOffset = null;
         renderWeeklyCalendar();
       });
 
@@ -3008,6 +3443,7 @@ create policy "Public access" on workspace_state for all using (true) with check
         const status = document.getElementById('task-status').value;
         const importance = document.getElementById('task-importance').value;
         let eisenhower = document.getElementById('task-eisenhower').value;
+        const reminder = document.getElementById('task-reminder').value || 'none';
         const notes = document.getElementById('task-notes').value.trim();
 
         let eisenhowerReason = '';
@@ -3022,7 +3458,7 @@ create policy "Public access" on workspace_state for all using (true) with check
           if (idx !== -1) {
             state.tasks[idx] = {
               ...state.tasks[idx],
-              title, subjectId, dueDate, status, importance, eisenhower,
+              title, subjectId, dueDate, status, importance, eisenhower, reminder,
               eisenhowerReason: eisenhowerReason || state.tasks[idx].eisenhowerReason,
               notes,
             };
@@ -3031,7 +3467,7 @@ create policy "Public access" on workspace_state for all using (true) with check
         } else {
           state.tasks.push({
             id: 't-' + Date.now(),
-            title, subjectId, dueDate, status, importance, eisenhower, eisenhowerReason,
+            title, subjectId, dueDate, status, importance, eisenhower, eisenhowerReason, reminder,
             delivered: false, notes,
           });
           showToast('Tarea añadida.');
@@ -3061,18 +3497,54 @@ create policy "Public access" on workspace_state for all using (true) with check
       });
       document.getElementById('close-modal-event').addEventListener('click', () => closeModal('modal-event'));
       document.getElementById('cancel-modal-event').addEventListener('click', () => closeModal('modal-event'));
+      document.getElementById('event-recurrence').addEventListener('change', (e) => {
+        document.getElementById('event-years-wrap').classList.toggle('hidden', e.target.value === 'none');
+      });
+
       document.getElementById('form-event').addEventListener('submit', (e) => {
         e.preventDefault();
         const title = document.getElementById('event-title').value.trim();
         const date = document.getElementById('event-date').value;
         const time = document.getElementById('event-time').value.trim();
+        const recurrence = document.getElementById('event-recurrence').value || 'none';
+        const years = Math.max(1, parseInt(document.getElementById('event-years').value || '1', 10));
+        const reminder = document.getElementById('event-reminder').value || 'none';
         if (!title || !date) return;
         state.events = state.events || [];
-        state.events.push({ id: 'ev-' + Date.now(), title, date, time });
+
+        const [y0, m0, d0] = date.split('-').map(Number);
+        const start = new Date(y0, m0 - 1, d0);
+        const end = new Date(y0 + years, m0 - 1, d0);
+        const groupId = recurrence !== 'none' ? 'rec-' + Date.now() : null;
+        let created = 0;
+        let cur = new Date(start);
+
+        while (cur <= end && created < 265) {
+          state.events.push({
+            id: 'ev-' + Date.now() + '-' + created,
+            title,
+            date: toLocalIso(cur),
+            time,
+            reminder,
+            recurrenceGroupId: groupId,
+          });
+          created++;
+          if (recurrence === 'none') break;
+          else if (recurrence === 'weekly') cur.setDate(cur.getDate() + 7);
+          else if (recurrence === 'biweekly') cur.setDate(cur.getDate() + 14);
+          else if (recurrence === 'monthly') cur.setMonth(cur.getMonth() + 1);
+          else if (recurrence === 'bimonthly') cur.setMonth(cur.getMonth() + 2);
+          else if (recurrence === 'quarterly') cur.setMonth(cur.getMonth() + 3);
+          else if (recurrence === 'yearly') cur.setFullYear(cur.getFullYear() + 1);
+          else break;
+        }
+
         saveState();
         closeModal('modal-event');
+        document.getElementById('event-years-wrap').classList.add('hidden');
         renderWeeklyCalendar();
-        showToast('Evento añadido al calendario.');
+        checkReminders(false);
+        showToast(created > 1 ? `✅ Se crearon ${created} eventos periódicos (${years} año${years > 1 ? 's' : ''}).` : 'Evento añadido al calendario.');
       });
 
       // Subjects modal
@@ -3478,9 +3950,34 @@ create policy "Public access" on workspace_state for all using (true) with check
       renderAll();
       syncFromCloud(false);
 
+      document.getElementById('btn-toggle-holidays').addEventListener('click', () => {
+        state.showHolidays = state.showHolidays === false ? true : false;
+        saveState();
+        renderWeeklyCalendar();
+        showToast(state.showHolidays ? '🇨🇴 Festivos de Colombia activados.' : 'Festivos ocultos.');
+      });
+
+      document.getElementById('btn-notifications').addEventListener('click', async () => {
+        if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
+          try {
+            const perm = await Notification.requestPermission();
+            if (perm !== 'granted') {
+              showToast('Permiso de notificaciones denegado en el navegador.');
+            }
+          } catch (_) {}
+        }
+        checkReminders(true);
+      });
+
+      checkReminders(false);
+      setInterval(() => checkReminders(false), 60000);
+
       // Auto-sync when returning to the tab or reopening the app from background on mobile
       document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible') syncFromCloud(false);
+        if (document.visibilityState === 'visible') {
+          syncFromCloud(false);
+          checkReminders(false);
+        }
       });
       window.addEventListener('pageshow', () => syncFromCloud(false));
     });
