@@ -237,7 +237,11 @@
         </div>
       </div>
 
-      <div id="main-view-container"></div>
+      <div id="main-view-container">
+        <div id="panel-tablero"></div>
+        <div id="panel-materia" class="hidden"></div>
+        <div id="panel-eisenhower" class="hidden"></div>
+      </div>
     </section>
 
     <!-- ENLACES DE INTERÉS -->
@@ -2071,21 +2075,97 @@ create policy "Public access" on workspace_state for all using (true) with check
     }
 
     function renderViewTabs() {
+      const active = ['tablero', 'materia', 'eisenhower'].includes(state.activeView) ? state.activeView : 'tablero';
+      state.activeView = active;
       document.querySelectorAll('.view-tab').forEach(btn => {
-        const isActive = btn.dataset.view === state.activeView;
+        const isActive = btn.dataset.view === active;
         btn.className = `view-tab flex-1 md:flex-none inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition ${
           isActive
             ? 'bg-white dark:bg-stone-900 text-stone-900 dark:text-white shadow-xs'
             : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white'
         }`;
       });
+      const pTab = document.getElementById('panel-tablero');
+      const pMat = document.getElementById('panel-materia');
+      const pEis = document.getElementById('panel-eisenhower');
+      if (pTab) pTab.classList.toggle('hidden', active !== 'tablero');
+      if (pMat) pMat.classList.toggle('hidden', active !== 'materia');
+      if (pEis) pEis.classList.toggle('hidden', active !== 'eisenhower');
     }
 
     window.togglePendingRange = function() {
       state.pendingTwoWeeksOnly = !(state.pendingTwoWeeksOnly === true);
-      saveState();
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
       renderMainView();
       if (window.lucide) lucide.createIcons();
+    };
+
+    function renderTaskBoardCard(t, opts = {}) {
+      const sub = getSubject(t.subjectId);
+      const pal = COLOR_PALETTE[sub.color] || COLOR_PALETTE.indigo;
+      const eis = EISENHOWER_META[t.eisenhower] || EISENHOWER_META.sin_asignar;
+      const isDone = t.status === 'terminada';
+      const days = daysUntil(t.dueDate);
+      const dateCls = !t.dueDate
+        ? 'text-stone-400'
+        : days < 0
+          ? 'text-rose-500 font-semibold'
+          : days <= 2
+            ? 'text-amber-500 font-medium'
+            : 'text-stone-500 dark:text-stone-400';
+
+      return `
+        <div onclick="openTaskModal('${t.id}')" oncontextmenu="onContextTask(event, '${t.id}')" class="notion-card cursor-pointer p-3 rounded-xl border ${pal.card} ${isDone ? 'ring-1 ring-emerald-500/60' : ''} shadow-2xs space-y-2">
+          <div class="flex items-start gap-2">
+            <input type="checkbox" onclick="event.stopPropagation(); markDelivered('${t.id}')" class="mt-1 w-4 h-4 rounded border-stone-300 text-indigo-600 cursor-pointer shrink-0" title="Marcar como entregada (archivar)" />
+            <div class="flex-1 min-w-0 font-medium text-sm leading-snug ${isDone ? 'line-through opacity-75' : ''}">
+              ${isDone ? '✅ ' : ''}${escapeHtml(t.title)}
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-1.5 text-[11px]">
+            <span class="${dateCls}">📅 ${t.dueDate ? formatShortDate(t.dueDate) : 'Sin fecha'}</span>
+            ${opts.showEisenhower !== false ? `<span class="px-1.5 py-0.5 rounded border ${eis.color}">${eis.label}</span>` : ''}
+          </div>
+          ${opts.showSubject !== false ? `
+            <div>
+              <span class="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-md ${pal.bg} ${pal.text}">
+                ${escapeHtml(subjectLabel(sub))}
+              </span>
+            </div>
+          ` : ''}
+          ${opts.showStatus !== false ? `
+            <div class="pt-0.5">
+              <select onclick="event.stopPropagation()" onchange="changeTaskStatus('${t.id}', this.value)" class="w-full text-[11px] font-medium px-2 py-1 rounded-md border border-stone-200 dark:border-stone-700 bg-white/85 dark:bg-stone-900 cursor-pointer">
+                <option value="pendiente" ${t.status === 'pendiente' ? 'selected' : ''}>Pendiente</option>
+                <option value="en_proceso" ${t.status === 'en_proceso' ? 'selected' : ''}>En proceso</option>
+                <option value="terminada" ${t.status === 'terminada' ? 'selected' : ''}>✅ Terminada</option>
+              </select>
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    function renderHorizontalScrollHeader(hintText, targetId) {
+      return `
+        <div class="flex items-center justify-between text-xs text-stone-500 dark:text-stone-400 mb-2">
+          <span>${hintText} (usa ◀ ▶ o desliza horizontalmente)</span>
+          <div class="flex items-center gap-1">
+            <button type="button" onclick="scrollBoard(-320, '${targetId}')" class="p-1 rounded-md border border-stone-200 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800" title="Desplazar izquierda">
+              <i data-lucide="chevron-left" class="w-4 h-4"></i>
+            </button>
+            <button type="button" onclick="scrollBoard(320, '${targetId}')" class="p-1 rounded-md border border-stone-200 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800" title="Desplazar derecha">
+              <i data-lucide="chevron-right" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    window.scrollBoard = function(dx, targetId) {
+      const id = targetId || (state.activeView === 'materia' ? 'scroll-board-materia' : 'scroll-board-eisenhower');
+      const el = document.getElementById(id);
+      if (el) el.scrollBy({ left: dx, behavior: 'smooth' });
     };
 
     function renderTableroView(tasks) {
@@ -2099,7 +2179,7 @@ create policy "Public access" on workspace_state for all using (true) with check
       return `
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
           ${columns.map(col => {
-            const allColTasks = tasks.filter(t => t.status === col.key).sort((a, b) => (a.dueDate || '').localeCompare(b.dueDate || ''));
+            const allColTasks = tasks.filter(t => (t.status || 'pendiente') === col.key).sort((a, b) => (a.dueDate || '').localeCompare(b.dueDate || ''));
             let colTasks = allColTasks;
             let hiddenFarCount = 0;
             if (col.key === 'pendiente' && twoWeeksOn) {
@@ -2125,32 +2205,14 @@ create policy "Public access" on workspace_state for all using (true) with check
                 <div class="space-y-2.5">
                   ${colTasks.length === 0
                     ? `<div class="py-8 text-center text-xs text-stone-400 dark:text-stone-500 border border-dashed border-stone-200 dark:border-stone-700 rounded-xl">Sin tareas en ${col.title.toLowerCase()}</div>`
-                    : colTasks.map(t => {
-                        const sub = getSubject(t.subjectId);
-                        const pal = COLOR_PALETTE[sub.color] || COLOR_PALETTE.indigo;
-                        return `
-                          <div onclick="openTaskModal('${t.id}')" oncontextmenu="onContextTask(event, '${t.id}')" class="notion-card cursor-pointer p-3.5 rounded-xl border ${pal.card} shadow-2xs space-y-2.5">
-                            <div class="flex items-start gap-2.5">
-                              <input type="checkbox" onclick="event.stopPropagation(); markDelivered('${t.id}')" class="mt-1 w-4 h-4 rounded border-stone-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer" title="Marcar como entregada (desaparece del tablero)" />
-                              <div class="flex-1 min-w-0 font-medium text-sm leading-snug">
-                                ${escapeHtml(t.title)}
-                              </div>
-                            </div>
-                            <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-                              <span class="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-md ${pal.bg} ${pal.text}">
-                                ${escapeHtml(subjectLabel(sub))}
-                              </span>
-                              <select onclick="event.stopPropagation()" onchange="changeTaskStatus('${t.id}', this.value)" class="text-[11px] font-medium px-2 py-0.5 rounded-md border border-stone-200 dark:border-stone-700 bg-white/80 dark:bg-stone-900 cursor-pointer">
-                                <option value="pendiente" ${t.status === 'pendiente' ? 'selected' : ''}>Pendiente</option>
-                                <option value="en_proceso" ${t.status === 'en_proceso' ? 'selected' : ''}>En proceso</option>
-                                <option value="terminada" ${t.status === 'terminada' ? 'selected' : ''}>Terminada</option>
-                              </select>
-                            </div>
-                          </div>
-                        `;
-                      }).join('')
+                    : colTasks.map(t => renderTaskBoardCard(t, { showSubject: true, showEisenhower: true, showStatus: true })).join('')
                   }
                 </div>
+                ${colTasks.length < 3 ? `
+                  <button type="button" onclick="openTaskModal(null); document.getElementById('task-status').value='${col.key}';" class="mt-auto w-full py-1.5 rounded-lg border border-dashed border-stone-300/80 dark:border-stone-700 text-xs text-stone-500 dark:text-stone-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:border-indigo-400 transition">
+                    + Añadir tarea
+                  </button>
+                ` : ''}
               </div>
             `;
           }).join('')}
@@ -2158,35 +2220,17 @@ create policy "Public access" on workspace_state for all using (true) with check
       `;
     }
 
-    function renderHorizontalScrollHeader(hintText) {
-      return `
-        <div class="flex items-center justify-between text-xs text-stone-500 dark:text-stone-400 mb-2">
-          <span>${hintText} (usa las teclas ◀ ▶ o desliza horizontalmente)</span>
-          <div class="flex items-center gap-1">
-            <button type="button" onclick="scrollBoard(-320)" class="p-1 rounded-md border border-stone-200 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800" title="Desplazar izquierda">
-              <i data-lucide="chevron-left" class="w-4 h-4"></i>
-            </button>
-            <button type="button" onclick="scrollBoard(320)" class="p-1 rounded-md border border-stone-200 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800" title="Desplazar derecha">
-              <i data-lucide="chevron-right" class="w-4 h-4"></i>
-            </button>
-          </div>
-        </div>
-      `;
-    }
-
-    window.scrollBoard = function(dx) {
-      const el = document.getElementById('horizontal-board-scroll');
-      if (el) el.scrollBy({ left: dx, behavior: 'smooth' });
-    };
-
     function renderMateriaView(tasks) {
-      if (state.subjects.length === 0) {
+      const subIds = new Set(state.subjects.map(s => s.id));
+      const generalTasks = tasks.filter(t => !t.subjectId || t.subjectId === 'none' || !subIds.has(t.subjectId)).sort((a, b) => (a.dueDate || '').localeCompare(b.dueDate || ''));
+
+      if (state.subjects.length === 0 && generalTasks.length === 0) {
         return `<div class="p-8 text-center rounded-xl border border-dashed border-stone-300 dark:border-stone-700 text-sm text-stone-500">No hay materias configuradas. Añade tus materias en el botón <strong>Materias</strong>.</div>`;
       }
 
       return `
-        ${renderHorizontalScrollHeader('Columnas por materia')}
-        <div id="horizontal-board-scroll" class="flex gap-4 overflow-x-auto pb-3 scroll-smooth">
+        ${renderHorizontalScrollHeader('Columnas por materia', 'scroll-board-materia')}
+        <div id="scroll-board-materia" class="flex gap-4 overflow-x-auto pb-3 scroll-smooth">
           ${state.subjects.map(sub => {
             const pal = COLOR_PALETTE[sub.color] || COLOR_PALETTE.indigo;
             const subTasks = tasks.filter(t => t.subjectId === sub.id).sort((a, b) => (a.dueDate || '').localeCompare(b.dueDate || ''));
@@ -2203,72 +2247,27 @@ create policy "Public access" on workspace_state for all using (true) with check
                 <div class="space-y-2.5">
                   ${subTasks.length === 0
                     ? `<div class="py-8 text-center text-xs text-stone-400 dark:text-stone-500 border border-dashed border-stone-200 dark:border-stone-700 rounded-xl">Sin tareas activas</div>`
-                    : subTasks.map(t => {
-                        const eis = EISENHOWER_META[t.eisenhower] || EISENHOWER_META.sin_asignar;
-                        const days = daysUntil(t.dueDate);
-                        const urgentDateClass = days < 0 ? 'text-rose-500 font-semibold' : days <= 2 ? 'text-amber-500 font-medium' : 'text-stone-500 dark:text-stone-400';
-                        return `
-                          <div onclick="openTaskModal('${t.id}')" oncontextmenu="onContextTask(event, '${t.id}')" class="notion-card cursor-pointer p-3 rounded-xl border ${pal.card} shadow-2xs space-y-2">
-                            <div class="flex items-start gap-2">
-                              <input type="checkbox" onclick="event.stopPropagation(); markDelivered('${t.id}')" class="mt-1 w-4 h-4 rounded border-stone-300 text-indigo-600 cursor-pointer" title="Marcar como entregada" />
-                              <span class="text-left font-medium text-sm leading-snug ${t.status === 'terminada' ? 'line-through opacity-60' : ''}">
-                                ${escapeHtml(t.title)}
-                              </span>
-                            </div>
-                            <div class="flex items-center justify-between gap-2 text-[11px]">
-                              <span class="${urgentDateClass}">📅 ${formatShortDate(t.dueDate)}</span>
-                              <span class="px-1.5 py-0.5 rounded border ${eis.color}">${eis.label}</span>
-                            </div>
-                            <div class="pt-0.5">
-                              <select onclick="event.stopPropagation()" onchange="changeTaskStatus('${t.id}', this.value)" class="w-full text-[11px] font-medium px-2 py-1 rounded-md border border-stone-200 dark:border-stone-700 bg-white/80 dark:bg-stone-900 cursor-pointer">
-                                <option value="pendiente" ${t.status === 'pendiente' ? 'selected' : ''}>Pendiente</option>
-                                <option value="en_proceso" ${t.status === 'en_proceso' ? 'selected' : ''}>En proceso</option>
-                                <option value="terminada" ${t.status === 'terminada' ? 'selected' : ''}>Terminada</option>
-                              </select>
-                            </div>
-                          </div>
-                        `;
-                      }).join('')
+                    : subTasks.map(t => renderTaskBoardCard(t, { showSubject: false, showEisenhower: true, showStatus: true })).join('')
                   }
                 </div>
               </div>
             `;
           }).join('')}
-          ${(() => {
-            const subIds = new Set(state.subjects.map(s => s.id));
-            const generalTasks = tasks.filter(t => !t.subjectId || t.subjectId === 'none' || !subIds.has(t.subjectId)).sort((a, b) => (a.dueDate || '').localeCompare(b.dueDate || ''));
-            if (generalTasks.length === 0) return '';
-            return `
-              <div oncontextmenu="onContextBoardCol(event, 'subject', 'none')" class="min-w-[290px] w-[300px] shrink-0 rounded-xl border border-dashed border-stone-300 dark:border-stone-700 bg-stone-50/70 dark:bg-[#202020] p-3.5 flex flex-col gap-3">
-                <div class="flex items-center justify-between gap-2 pb-1 border-b border-stone-200/60 dark:border-stone-800">
-                  <div class="flex items-center gap-1.5 min-w-0">
-                    <span>📘</span>
-                    <h4 class="font-semibold text-sm truncate">Sin materia / General</h4>
-                    <span class="text-xs px-1.5 py-0.5 rounded-full bg-stone-200/80 dark:bg-stone-800 shrink-0">${generalTasks.length}</span>
-                  </div>
-                  <button type="button" onclick="openTaskModal(null, 'none')" class="text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline shrink-0">+ Añadir</button>
+          ${generalTasks.length > 0 ? `
+            <div oncontextmenu="onContextBoardCol(event, 'subject', 'none')" class="min-w-[290px] w-[300px] shrink-0 rounded-xl border border-dashed border-stone-300 dark:border-stone-700 bg-stone-50/70 dark:bg-[#202020] p-3.5 flex flex-col gap-3">
+              <div class="flex items-center justify-between gap-2 pb-1 border-b border-stone-200/60 dark:border-stone-800">
+                <div class="flex items-center gap-1.5 min-w-0">
+                  <span>📘</span>
+                  <h4 class="font-semibold text-sm truncate">Sin materia / General</h4>
+                  <span class="text-xs px-1.5 py-0.5 rounded-full bg-stone-200/80 dark:bg-stone-800 shrink-0">${generalTasks.length}</span>
                 </div>
-                <div class="space-y-2.5">
-                  ${generalTasks.map(t => {
-                    const eis = EISENHOWER_META[t.eisenhower] || EISENHOWER_META.sin_asignar;
-                    const isDone = t.status === 'terminada';
-                    return `
-                      <div onclick="openTaskModal('${t.id}')" oncontextmenu="onContextTask(event, '${t.id}')" class="notion-card cursor-pointer p-3 rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 shadow-2xs space-y-2">
-                        <div class="flex items-start gap-2">
-                          <input type="checkbox" onclick="event.stopPropagation(); markDelivered('${t.id}')" class="mt-1 w-4 h-4 rounded border-stone-300 text-indigo-600 cursor-pointer" title="Marcar como entregada" />
-                          <span class="text-left font-medium text-sm leading-snug ${isDone ? 'line-through opacity-60' : ''}">${isDone ? '✅ ' : ''}${escapeHtml(t.title)}</span>
-                        </div>
-                        <div class="flex items-center justify-between gap-2 text-[11px]">
-                          <span>📅 ${formatShortDate(t.dueDate)}</span>
-                          <span class="px-1.5 py-0.5 rounded border ${eis.color}">${eis.label}</span>
-                        </div>
-                      </div>
-                    `;
-                  }).join('')}
-                </div>
+                <button type="button" onclick="openTaskModal(null, 'none')" class="text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline shrink-0">+ Añadir</button>
               </div>
-            `;
-          })()}
+              <div class="space-y-2.5">
+                ${generalTasks.map(t => renderTaskBoardCard(t, { showSubject: false, showEisenhower: true, showStatus: true })).join('')}
+              </div>
+            </div>
+          ` : ''}
         </div>
       `;
     }
@@ -2276,8 +2275,8 @@ create policy "Public access" on workspace_state for all using (true) with check
     function renderEisenhowerView(tasks) {
       const order = ['urgente', 'significativo', 'no_urgente', 'insignificante', 'sin_asignar'];
       return `
-        ${renderHorizontalScrollHeader('Columnas Eisenhower')}
-        <div id="horizontal-board-scroll" class="flex gap-4 overflow-x-auto pb-3 scroll-smooth">
+        ${renderHorizontalScrollHeader('Columnas Eisenhower', 'scroll-board-eisenhower')}
+        <div id="scroll-board-eisenhower" class="flex gap-4 overflow-x-auto pb-3 scroll-smooth">
           ${order.map(key => {
             const meta = EISENHOWER_META[key];
             const groupTasks = tasks.filter(t => (t.eisenhower || 'sin_asignar') === key).sort((a, b) => (a.dueDate || '').localeCompare(b.dueDate || ''));
@@ -2293,29 +2292,14 @@ create policy "Public access" on workspace_state for all using (true) with check
                 <div class="space-y-2.5 flex-1">
                   ${groupTasks.length === 0
                     ? `<div class="py-8 text-center text-xs text-stone-400 dark:text-stone-500 border border-dashed border-stone-200 dark:border-stone-700 rounded-xl">Sin tareas</div>`
-                    : groupTasks.map(t => {
-                        const sub = getSubject(t.subjectId);
-                        const pal = COLOR_PALETTE[sub.color] || COLOR_PALETTE.indigo;
-                        return `
-                          <div onclick="openTaskModal('${t.id}')" oncontextmenu="onContextTask(event, '${t.id}')" class="notion-card cursor-pointer p-3 rounded-xl border ${pal.card} space-y-2">
-                            <div class="flex items-start gap-2">
-                              <input type="checkbox" onclick="event.stopPropagation(); markDelivered('${t.id}')" class="mt-0.5 w-4 h-4 rounded border-stone-300 text-indigo-600 cursor-pointer" title="Marcar como entregada" />
-                              <div class="flex-1 min-w-0">
-                                <div class="text-left text-sm font-medium leading-snug">
-                                  ${escapeHtml(t.title)}
-                                </div>
-                                ${t.eisenhowerReason ? `<p class="text-[11px] opacity-80 mt-0.5">⚡ ${escapeHtml(t.eisenhowerReason)}</p>` : ''}
-                              </div>
-                            </div>
-                            <div class="flex items-center justify-between gap-2 text-[11px]">
-                              <span class="px-2 py-0.5 rounded font-medium truncate ${pal.bg} ${pal.text}">${escapeHtml(subjectLabel(sub))}</span>
-                              <span class="text-stone-500 dark:text-stone-400 shrink-0">${formatShortDate(t.dueDate)}</span>
-                            </div>
-                          </div>
-                        `;
-                      }).join('')
+                    : groupTasks.map(t => renderTaskBoardCard(t, { showSubject: true, showEisenhower: false, showStatus: true })).join('')
                   }
                 </div>
+                ${groupTasks.length < 3 ? `
+                  <button type="button" onclick="openTaskModal(null); document.getElementById('task-eisenhower').value='${key}';" class="w-full py-1.5 rounded-lg border border-dashed border-stone-300/80 dark:border-stone-700 text-xs text-stone-500 dark:text-stone-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:border-indigo-400 transition">
+                    + Añadir tarea
+                  </button>
+                ` : ''}
               </div>
             `;
           }).join('')}
@@ -2327,21 +2311,18 @@ create policy "Public access" on workspace_state for all using (true) with check
       if (!['tablero', 'materia', 'eisenhower'].includes(viewName)) return;
       state.activeView = viewName;
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
-      renderMainView();
-      if (window.lucide) lucide.createIcons();
+      renderViewTabs();
     };
 
     function renderMainView() {
-      renderViewTabs();
       const tasks = getFilteredActiveTasks();
-      const container = document.getElementById('main-view-container');
-      if (state.activeView === 'tablero') {
-        container.innerHTML = renderTableroView(tasks);
-      } else if (state.activeView === 'materia') {
-        container.innerHTML = renderMateriaView(tasks);
-      } else {
-        container.innerHTML = renderEisenhowerView(tasks);
-      }
+      const pTab = document.getElementById('panel-tablero');
+      const pMat = document.getElementById('panel-materia');
+      const pEis = document.getElementById('panel-eisenhower');
+      if (pTab) pTab.innerHTML = renderTableroView(tasks);
+      if (pMat) pMat.innerHTML = renderMateriaView(tasks);
+      if (pEis) pEis.innerHTML = renderEisenhowerView(tasks);
+      renderViewTabs();
     }
 
     function renderFinanceWorkspace() {
