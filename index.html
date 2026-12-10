@@ -1314,9 +1314,19 @@ create policy "Public access" on workspace_state for all using (true) with check
 
           const prevActiveView = state.activeView;
           const def = createDefaultState();
+          // Merge tasks by id if local has tasks that haven't been pushed yet (unless resetEpoch increased)
+          let mergedTasks = Array.isArray(cloudData.tasks) ? cloudData.tasks : [];
+          if (cloudResetEpoch <= localResetEpoch && localTasks.length > 0) {
+            const byId = new Map(mergedTasks.map(t => [t.id, t]));
+            localTasks.forEach(lt => {
+              if (!byId.has(lt.id)) byId.set(lt.id, lt);
+            });
+            mergedTasks = Array.from(byId.values());
+          }
           state = {
             ...def,
             ...cloudData,
+            tasks: mergedTasks,
             activeView: prevActiveView || cloudData.activeView || 'tablero',
             searchQuery: '',
             finance: { ...def.finance, ...(cloudData.finance || {}) },
@@ -2072,7 +2082,7 @@ create policy "Public access" on workspace_state for all using (true) with check
     }
 
     window.togglePendingRange = function() {
-      state.pendingTwoWeeksOnly = (state.pendingTwoWeeksOnly === false);
+      state.pendingTwoWeeksOnly = !(state.pendingTwoWeeksOnly === true);
       saveState();
       renderMainView();
       if (window.lucide) lucide.createIcons();
@@ -2084,7 +2094,7 @@ create policy "Public access" on workspace_state for all using (true) with check
         { key: 'en_proceso', title: 'En proceso', dot: 'bg-sky-500' },
         { key: 'terminada', title: 'Terminada', dot: 'bg-emerald-500' },
       ];
-      const twoWeeksOn = state.pendingTwoWeeksOnly !== false;
+      const twoWeeksOn = state.pendingTwoWeeksOnly === true;
 
       return `
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -2316,7 +2326,7 @@ create policy "Public access" on workspace_state for all using (true) with check
     window.switchTaskView = function(viewName) {
       if (!['tablero', 'materia', 'eisenhower'].includes(viewName)) return;
       state.activeView = viewName;
-      saveState();
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
       renderMainView();
       if (window.lucide) lucide.createIcons();
     };
